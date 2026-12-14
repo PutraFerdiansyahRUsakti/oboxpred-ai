@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Query
 
-from src.server.state import state
+from src.server.state import ensure_loaded, state
 
 router = APIRouter()
 
@@ -10,12 +10,16 @@ async def list_menus(
     kategori: str | None = Query(default=None, description="Filter berdasarkan kategori menu"),
     search: str | None = Query(default=None, description="Cari berdasarkan nama menu"),
 ):
-    df = state["menu_df"].copy()
+    ensure_loaded()
+    rows = state["menu_rows"]
     if kategori:
-        df = df[df["kategori"].str.lower() == kategori.lower().strip()]
+        k_lower = kategori.lower().strip()
+        rows = [r for r in rows if r["kategori"].lower() == k_lower]
     if search:
-        df = df[df["nama_menu"].str.contains(search.strip(), case=False, na=False)]
-    cols = [
+        s_lower = search.strip().lower()
+        rows = [r for r in rows if s_lower in r["nama_menu"].lower()]
+
+    cols = (
         "menu_index",
         "menu_id",
         "kategori",
@@ -24,5 +28,8 @@ async def list_menus(
         "stasiun",
         "metode_masak",
         "waktu_persiapan",
-    ]
-    return {"total": len(df), "menus": df[cols].to_dict(orient="records")}
+    )
+    return {
+        "total": len(rows),
+        "menus": [{c: r[c] for c in cols} for r in rows],
+    }

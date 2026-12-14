@@ -1,12 +1,11 @@
+import csv
 import difflib
+import json
 from typing import Any
-
-import joblib
-import pandas as pd
 
 from src.data.config import CLEAN_MENU_CSV, PROJECT_ROOT
 
-MODEL_PATH = PROJECT_ROOT / "models" / "prep_time_model.joblib"
+WEIGHTS_PATH = PROJECT_ROOT / "models" / "prep_time_model_weights.json"
 
 MENU_ALIASES = {
     "nasgor telur": "Nasi Goreng Telur",
@@ -25,8 +24,8 @@ MENU_ALIASES = {
 }
 
 state: dict[str, Any] = {
-    "model": None,
-    "menu_df": None,
+    "weights": None,
+    "menu_rows": [],
     "index_to_info": {},
     "id_to_name": {},
     "name_to_id": {},
@@ -36,50 +35,62 @@ state: dict[str, Any] = {
 
 
 def load_artifacts() -> None:
-    if not MODEL_PATH.exists():
-        raise RuntimeError(f"File model tidak ditemukan di {MODEL_PATH}")
+    if state["weights"] is not None and state["menu_rows"]:
+        return
+
+    if not WEIGHTS_PATH.exists():
+        raise RuntimeError(f"File bobot model tidak ditemukan di {WEIGHTS_PATH}")
     if not CLEAN_MENU_CSV.exists():
         raise RuntimeError(f"File menu tidak ditemukan di {CLEAN_MENU_CSV}")
 
-    menu_df = pd.read_csv(CLEAN_MENU_CSV).reset_index(drop=True)
-    if "menu_index" not in menu_df.columns:
-        menu_df.insert(0, "menu_index", list(range(len(menu_df))))
-    if "menu_id" not in menu_df.columns:
-        menu_df.insert(1, "menu_id", [f"menu.{i}" for i in range(len(menu_df))])
+    with WEIGHTS_PATH.open("r", encoding="utf-8") as f:
+        state["weights"] = json.load(f)
 
-    state["model"] = joblib.load(MODEL_PATH)
-    state["menu_df"] = menu_df
-    state["menu_names"] = menu_df["nama_menu"].astype(str).tolist()
+    menu_rows: list[dict[str, Any]] = []
+    with CLEAN_MENU_CSV.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for idx, raw in enumerate(reader):
+            menu_index = int(raw["menu_index"]) if raw.get("menu_index") else idx
+            menu_id = (raw.get("menu_id") or f"menu.{idx}").strip()
+            nama_menu = str(raw.get("nama_menu", "")).strip()
+            row = {
+                "menu_index": menu_index,
+                "menu_id": menu_id,
+                "kategori": str(raw.get("kategori", "")).strip(),
+                "nama_menu": nama_menu,
+                "tipe_item": str(raw.get("tipe_item", "")).strip(),
+                "stasiun": str(raw.get("stasiun", "")).strip(),
+                "metode_masak": str(raw.get("metode_masak", "")).strip(),
+                "waktu_persiapan": float(raw.get("waktu_persiapan") or 0),
+                "kompleksitas": int(float(raw.get("kompleksitas") or 1)),
+                "pre_prep": str(raw.get("pre_prep", "")).strip(),
+            }
+            menu_rows.append(row)
+
+    state["menu_rows"] = menu_rows
+    state["menu_names"] = [r["nama_menu"] for r in menu_rows]
     state["index_to_info"] = {
-        int(row["menu_index"]): (
-            int(row["menu_index"]),
-            str(row["menu_id"]).strip(),
-            str(row["nama_menu"]).strip(),
-        )
-        for _, row in menu_df.iterrows()
+        r["menu_index"]: (r["menu_index"], r["menu_id"], r["nama_menu"])
+        for r in menu_rows
     }
     state["id_to_name"] = {
-        str(row["menu_id"]).lower().strip(): (
-            int(row["menu_index"]),
-            str(row["menu_id"]).strip(),
-            str(row["nama_menu"]).strip(),
-        )
-        for _, row in menu_df.iterrows()
+        r["menu_id"].lower(): (r["menu_index"], r["menu_id"], r["nama_menu"])
+        for r in menu_rows
     }
     state["name_to_id"] = {
-        str(row["nama_menu"]).lower().strip(): (
-            int(row["menu_index"]),
-            str(row["menu_id"]).strip(),
-            str(row["nama_menu"]).strip(),
-        )
-        for _, row in menu_df.iterrows()
+        r["nama_menu"].lower(): (r["menu_index"], r["menu_id"], r["nama_menu"])
+        for r in menu_rows
     }
-    state["menu_lookup"] = {
-        name.lower().strip(): name for name in state["menu_names"]
-    }
+    state["menu_lookup"] = {name.lower(): name for name in state["menu_names"]}
+
+
+def ensure_loaded() -> None:
+    if state["weights"] is None or not state["menu_rows"]:
+        load_artifacts()
 
 
 def resolve_menu(identifier: str | int) -> tuple[int, str, str] | None:
+    ensure_loaded()
     if isinstance(identifier, int):
         return state["index_to_info"].get(identifier)
 

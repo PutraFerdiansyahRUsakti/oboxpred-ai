@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter
 
 from src.server.schemas import ParseOrderRequest, ParseOrderResponse, ResolvedOrderItem
-from src.server.state import resolve_menu, state
+from src.server.state import ensure_loaded, resolve_menu, state
 
 GEMINI_API_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -71,6 +71,7 @@ def _parse_order_fallback(text: str) -> ParseOrderResponse:
 
 
 async def _parse_order_with_gemini(text: str) -> ParseOrderResponse:
+    ensure_loaded()
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "your_gemini_api_key_here":
         fallback = _parse_order_fallback(text)

@@ -1,22 +1,24 @@
 from fastapi import APIRouter, HTTPException
 
-from src.model.preprocessing import extract_features_from_items
+from src.server.inference import compute_order_features_pure, predict_ridge_pure
 from src.server.schemas import (
     EstimatedRange,
     PredictRequest,
     PredictResponse,
     ResolvedOrderItem,
 )
-from src.server.state import resolve_menu, state
+from src.server.state import ensure_loaded, resolve_menu, state
 
 router = APIRouter()
 
 
 @router.post("/predict-prep-time", response_model=PredictResponse)
 async def predict_prep_time(req: PredictRequest):
-    expanded_indices: list[int] = []
+    ensure_loaded()
+    expanded_rows = []
     matched_items: list[ResolvedOrderItem] = []
     unknown_items: list[str] = []
+    menu_by_index = {r["menu_index"]: r for r in state["menu_rows"]}
 
     for item in req.items:
         ident: int | str = (
@@ -25,7 +27,7 @@ async def predict_prep_time(req: PredictRequest):
             else (item.menu_id or item.nama_menu or "").strip()
         )
         resolved = resolve_menu(ident)
-        if resolved:
+        if resolved and resolved[0] in menu_by_index:
             menu_index, menu_id, nama_menu = resolved
             matched_items.append(
                 ResolvedOrderItem(
@@ -35,11 +37,12 @@ async def predict_prep_time(req: PredictRequest):
                     qty=item.qty,
                 )
             )
-            expanded_indices.extend([menu_index] * item.qty)
+            row = menu_by_index[menu_index]
+            expanded_rows.extend([row] * item.qty)
         else:
             unknown_items.append(str(ident))
 
-    if not expanded_indices:
+    if not expanded_rows:
         raise HTTPException(
             status_code=400,
             detail={
@@ -48,14 +51,13 @@ async def predict_prep_time(req: PredictRequest):
             },
         )
 
-    X_input, _ = extract_features_from_items(
-        expanded_indices,
-        state["menu_df"],
+    features = compute_order_features_pure(
+        expanded_rows,
         order_hour=req.order_hour,
         current_queue=req.current_queue,
     )
-    model = state["model"]
-    pred = max(1.0, float(model.predict(X_input)[0]))
+    weights = state["weights"]
+    pred = predict_ridge_pure(features, weights)
     rounded = round(pred, 1)
 
     return PredictResponse(
@@ -64,8 +66,8 @@ async def predict_prep_time(req: PredictRequest):
             min=max(1, int(round(rounded - 2))),
             max=int(round(rounded + 2)),
         ),
-        total_items=len(expanded_indices),
+        total_items=len(expanded_rows),
         matched_items=matched_items,
         unknown_items=unknown_items,
-        model_used=type(model.named_steps["model"]).__name__,
+        model_used=weights.get("model_name", "Ridge"),
     )

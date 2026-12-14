@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.env
+pyproject.toml
+uv.lock
+notebooks/
+data/raw/
+data/processed/synthetic_orders*.csv
+models/prep_time_model.joblib
+Dockerfile
+.dockerignore

@@ -2,7 +2,7 @@ import os
 
 from fastapi import APIRouter
 
-from src.server.state import state
+from src.server.state import ensure_loaded, state
 
 router = APIRouter()
 
@@ -18,10 +18,11 @@ async def root():
 
 @router.get("/health")
 async def health():
-    model = state["model"]
+    ensure_loaded()
+    weights = state["weights"]
     return {
-        "status": "healthy" if model is not None else "unready",
-        "model_used": type(model.named_steps["model"]).__name__ if model is not None else None,
+        "status": "healthy" if weights is not None else "unready",
+        "model_used": weights.get("model_name") if weights is not None else None,
         "total_menus": len(state["menu_names"]),
         "gemini_configured": bool(
             os.getenv("GEMINI_API_KEY", "").strip()

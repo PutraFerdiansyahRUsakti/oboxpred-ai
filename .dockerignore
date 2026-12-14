@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.env
+notebooks/
+data/raw/
+data/processed/synthetic_orders*.csv
