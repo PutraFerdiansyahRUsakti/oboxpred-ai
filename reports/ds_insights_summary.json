@@ -1,0 +1,161 @@
+{
+  "dataset_menu_rows": 142,
+  "dataset_orders_rows": 2000,
+  "overall_avg_prep_minutes": 19.08,
+  "overall_median_prep_minutes": 15.5,
+  "peak_orders_count": 1159,
+  "peak_share_pct": 58.0,
+  "peak_avg_prep_minutes": 19.63,
+  "non_peak_avg_prep_minutes": 18.32,
+  "busiest_hour": 21,
+  "busiest_hour_orders": 250,
+  "busiest_hour_avg_prep": 20.49,
+  "station_stats": [
+    {
+      "station": "Bar",
+      "total_items": 1799,
+      "orders_involved": 932,
+      "avg_prep_when_involved": 15.64
+    },
+    {
+      "station": "Blender",
+      "total_items": 1299,
+      "orders_involved": 734,
+      "avg_prep_when_involved": 14.14
+    },
+    {
+      "station": "Fryer",
+      "total_items": 948,
+      "orders_involved": 528,
+      "avg_prep_when_involved": 25.8
+    },
+    {
+      "station": "Beberapa (Paket)",
+      "total_items": 731,
+      "orders_involved": 425,
+      "avg_prep_when_involved": 26.32
+    },
+    {
+      "station": "Kompor",
+      "total_items": 658,
+      "orders_involved": 397,
+      "avg_prep_when_involved": 29.82
+    },
+    {
+      "station": "Panggangan",
+      "total_items": 324,
+      "orders_involved": 207,
+      "avg_prep_when_involved": 30.06
+    },
+    {
+      "station": "Mesin Kopi",
+      "total_items": 266,
+      "orders_involved": 176,
+      "avg_prep_when_involved": 13.61
+    }
+  ],
+  "queue_impact": [
+    {
+      "bucket": "0 (Kosong)",
+      "count": 292,
+      "avg_prep": 20.21
+    },
+    {
+      "bucket": "1-2",
+      "count": 878,
+      "avg_prep": 17.39
+    },
+    {
+      "bucket": "3-5",
+      "count": 672,
+      "avg_prep": 20.06
+    },
+    {
+      "bucket": "6-10",
+      "count": 155,
+      "avg_prep": 22.06
+    },
+    {
+      "bucket": ">10",
+      "count": 3,
+      "avg_prep": 27.8
+    }
+  ],
+  "complexity_impact": [
+    {
+      "max_complexity": 1,
+      "count": 897,
+      "avg_prep": 11.62
+    },
+    {
+      "max_complexity": 2,
+      "count": 578,
+      "avg_prep": 22.56
+    },
+    {
+      "max_complexity": 3,
+      "count": 525,
+      "avg_prep": 27.98
+    }
+  ],
+  "preprep_yes_avg_prep": 28.53,
+  "preprep_no_avg_prep": 17.51,
+  "model_comparison": [
+    {
+      "model": "Ridge Regression",
+      "cv_mae": 1.622,
+      "test_mae": 1.607,
+      "test_rmse": 2.03,
+      "test_r2": 0.977
+    },
+    {
+      "model": "Gradient Boosting",
+      "cv_mae": 1.726,
+      "test_mae": 2.489,
+      "test_rmse": 5.016,
+      "test_r2": 0.8594
+    },
+    {
+      "model": "Random Forest",
+      "cv_mae": 1.841,
+      "test_mae": 2.679,
+      "test_rmse": 5.365,
+      "test_r2": 0.8391
+    }
+  ],
+  "best_model": "Ridge Regression",
+  "top_features": [
+    {
+      "feature": "max_station_time",
+      "coef": 8.32
+    },
+    {
+      "feature": "current_queue",
+      "coef": 3.004
+    },
+    {
+      "feature": "high_complexity_count",
+      "coef": 0.791
+    },
+    {
+      "feature": "max_complexity",
+      "coef": -0.675
+    },
+    {
+      "feature": "preprep_count",
+      "coef": 0.607
+    },
+    {
+      "feature": "avg_complexity",
+      "coef": 0.403
+    },
+    {
+      "feature": "unique_stations",
+      "coef": 0.209
+    },
+    {
+      "feature": "sum_base_time",
+      "coef": 0.202
+    }
+  ]
+}
